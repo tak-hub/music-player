@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TakMusic Studio | Global Audio Engine</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+    <style>
+        /* ============================================================
+        1. ADVANCED DESIGN SYSTEM
+        ============================================================ */
+        :root {
+            --primary: #1db954;
+            --primary-glow: rgba(29, 185, 84, 0.4);
+            --bg-base: #09090b;
+            --bg-side: #121214;
+            --bg-surface: #18181b;
+            --text-high: #ffffff;
+            --text-low: #a1a1aa;
+            --border: #27272a;
+            --glass: rgba(18, 18, 20, 0.85);
+            --ease: cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Light Theme Overrides */
+        body.light-theme {
+            --bg-base: #f4f4f5;
+            --bg-side: #ffffff;
+            --bg-surface: #ffffff;
+            --text-high: #09090b;
+            --text-low: #71717a;
+            --border: #e4e4e7;
+            --glass: rgba(255, 255, 255, 0.85);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; transition: background 0.3s var(--ease), color 0.3s var(--ease); }
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-base);
+            color: var(--text-high);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* ============================================================
+        2. SIDEBAR & STUDIO CONTROLS
+        ============================================================ */
+        aside {
+            width: 280px;
+            background: var(--bg-side);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 25px;
+            z-index: 1000;
+        }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 40px;
+        }
+
+        .nav-label {
+            font-size: 0.65rem;
+            font-weight: 800;
+            color: var(--text-low);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin: 25px 0 15px 0;
+            display: block;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            color: var(--text-low);
+            text-decoration: none;
+            font-weight: 600;
+            border-radius: 12px;
+            margin-bottom: 4px;
+            cursor: pointer;
+        }
+
+        .menu-item:hover, .menu-item.active {
+            background: var(--primary-glow);
+            color: var(--primary);
+        }
+
+        /* ============================================================
+        3. GRAPHIC EQUALIZER (STUDIO GRADE)
+        ============================================================ */
+        .studio-fx {
+            background: var(--bg-surface);
+            padding: 20px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            margin-top: auto;
+        }
+
+        .fx-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .fx-title { font-size: 0.75rem; font-weight: 700; color: var(--text-low); }
+
+        .eq-container { display: flex; justify-content: space-between; height: 100px; padding: 10px 0; }
+        .eq-band { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; }
+        .eq-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 4px;
+            height: 70px;
+            background: var(--border);
+            border-radius: 2px;
+            outline: none;
+            writing-mode: bt-lr; /* Vertical Orient */
+            -webkit-appearance: slider-vertical;
+        }
+        .eq-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; background: var(--primary); border-radius: 50%; cursor: pointer; }
+        .band-label { font-size: 0.5rem; font-weight: 700; color: var(--text-low); }
+
+        /* ============================================================
+        4. MAIN VIEWPORT & SEARCH
+        ============================================================ */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .top-nav {
+            padding: 20px 40px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0; z-index: 100;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .search-engine { position: relative; width: 500px; }
+        .search-engine input {
+            width: 100%;
+            padding: 14px 20px 14px 50px;
+            border-radius: 50px;
+            border: 1px solid var(--border);
+            background: var(--bg-surface);
+            color: var(--text-high);
+            font-size: 0.95rem;
+        }
+        .search-engine i { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: var(--text-low); }
+
+        /* ============================================================
+        5. MUSIC CONTENT & VISUALIZER
+        ============================================================ */
+        .hero-visual {
+            height: 300px;
+            background: linear-gradient(to bottom, var(--primary-glow), transparent);
+            padding: 40px;
+            display: flex;
+            align-items: flex-end;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #visualizer-canvas {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 150px;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        .content-wrap { padding: 40px; padding-bottom: 150px; }
+        .section-title { font-size: 1.5rem; font-weight: 800; margin-bottom: 25px; display: flex; align-items: center; gap: 10px; }
+
+        .song-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 25px;
+        }
+
+        .music-card {
+            background: var(--bg-surface);
+            border-radius: 20px;
+            padding: 15px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .music-card:hover { border-color: var(--primary); transform: translateY(-8px); box-shadow: 0 15px 30px rgba(0,0,0,0.4); }
+
+        .card-img {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 12px;
+            background: var(--bg-base);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+        .card-img img { width: 100%; height: 100%; object-fit: cover; }
+
+        .play-float {
+            position: absolute;
+            right: 20px; bottom: 75px;
+            width: 50px; height: 50px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center; justify-content: center;
+            color: white;
+            box-shadow: 0 10px 20px rgba(29, 185, 84, 0.4);
+            opacity: 0; transform: translateY(10px); transition: 0.3s;
+        }
+        .music-card:hover .play-float { opacity: 1; transform: translateY(0); }
+
+        /* ============================================================
+        6. MASTER AUDIO BAR
+        ============================================================ */
+        .master-player {
+            position: fixed;
+            bottom: 25px; left: 300px; right: 25px;
+            height: 100px;
+            background: var(--glass);
+            backdrop-filter: blur(25px);
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            display: flex; align-items: center;
+            padding: 0 35px;
+            z-index: 2000;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .track-meta { width: 30%; display: flex; align-items: center; gap: 15px; }
+        .meta-thumb { width: 64px; height: 64px; border-radius: 12px; background: var(--bg-base); }
+
+        .player-center { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .playback-ctrl { display: flex; align-items: center; gap: 30px; }
+        
+        .main-toggle {
+            width: 55px; height: 55px;
+            background: var(--text-high);
+            color: var(--bg-base);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem; cursor: pointer;
+        }
+
+        .timeline-box { width: 100%; display: flex; align-items: center; gap: 12px; font-size: 0.75rem; color: var(--text-low); font-weight: 700; }
+        .progress-track { flex: 1; height: 5px; background: var(--border); border-radius: 10px; cursor: pointer; position: relative; }
+        .progress-fill { height: 100%; width: 0%; background: var(--primary); border-radius: 10px; position: relative; }
+        .progress-fill::after { content: ''; position: absolute; right: -6px; top: -4px; width: 13px; height: 13px; background: white; border-radius: 50%; box-shadow: 0 0 10px var(--primary); }
+
+        .player-actions { width: 30%; display: flex; justify-content: flex-end; align-items: center; gap: 20px; }
+        .vol-slider { accent-color: var(--primary); width: 100px; cursor: pointer; }
+
+        /* ============================================================
+        7. SYSTEM MODALS & LOADER
+        ============================================================ */
+        #loading-screen {
+            position: fixed; inset: 0; background: var(--bg-base);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 9999;
+        }
+        .pulse-logo { font-size: 3rem; color: var(--primary); animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 0.5; transform: scale(0.95); } 100% { opacity: 1; transform: scale(1.05); } }
+
+        .hidden { display: none !important; }
+
+    </style>
+</head>
+<body class="dark-theme">
+
+    <div id="loading-screen">
+        <i class="fa-solid fa-compact-disc pulse-logo"></i>
+        <h2 style="margin-top: 20px; letter-spacing: 4px; font-weight: 800;">TAKMUSIC STUDIO</h2>
+        <div style="margin-top: 10px; color: var(--text-low); font-size: 0.8rem;">INITIALIZING AUDIO ENGINE...</div>
+    </div>
+
+    <aside>
+        <div class="brand-box">
+            <i class="fa-solid fa-wave-square"></i>
+            <span>TakMusic <span style="font-weight: 300;">PRO</span></span>
+        </div>
+
+        <nav>
+            <span class="nav-label">Main Menu</span>
+            <div class="menu-item active" onclick="app.nav('explore')"><i class="fa-solid fa-house"></i> Explore</div>
+            <div class="menu-item" onclick="app.nav('trending')"><i class="fa-solid fa-fire"></i> Trending</div>
+            <div class="menu-item" onclick="app.nav('library')"><i class="fa-solid fa-bookmark"></i> My Library</div>
+
+            <span class="nav-label">Source Manager</span>
+            <div class="menu-item" onclick="app.setSource('youtube')"><i class="fa-brands fa-youtube"></i> YouTube Music</div>
+            <div class="menu-item" onclick="app.setSource('direct')"><i class="fa-solid fa-link"></i> Direct URL/Cloud</div>
+
+            <span class="nav-label">Settings</span>
+            <div class="menu-item" onclick="app.toggleTheme()"><i class="fa-solid fa-circle-half-stroke"></i> Switch Theme</div>
+        </nav>
+
+        <div class="studio-fx">
+            <div class="fx-header">
+                <span class="fx-title">MASTER EQUALIZER</span>
+                <i class="fa-solid fa-sliders" style="font-size: 0.7rem;"></i>
+            </div>
+            <div class="eq-container">
+                <div class="eq-band">
+                    <input type="range" class="eq-slider" min="-12" max="12" value="0" data-freq="60">
+                    <span class="band-label">60Hz</span>
+                </div>
+                <div class="eq-band">
+                    <input type="range" class="eq-slider" min="-12" max="12" value="0" data-freq="250">
+                    <span class="band-label">250Hz</span>
+                </div>
+                <div class="eq-band">
+                    <input type="range" class="eq-slider" min="-12" max="12" value="0" data-freq="1000">
+                    <span class="band-label">1kHz</span>
+                </div>
+                <div class="eq-band">
+                    <input type="range" class="eq-slider" min="-12" max="12" value="0" data-freq="4000">
+                    <span class="band-label">4kHz</span>
+                </div>
+                <div class="eq-band">
+                    <input type="range" class="eq-slider" min="-12" max="12" value="0" data-freq="16000">
+                    <span class="band-label">16kHz</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main>
+        <div class="top-nav">
+            <div class="search-engine">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="searchInput" placeholder="Search any song, artist or paste direct link..." onkeypress="app.handleSearch(event)">
+            </div>
+            <div style="display: flex; gap: 15px;">
+                <button class="menu-item" style="margin:0;" onclick="app.listen()"><i class="fa-solid fa-microphone"></i></button>
+                <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 800;">T</div>
+            </div>
+        </div>
+
+        <div class="hero-visual">
+            <canvas id="visualizer-canvas"></canvas>
+            <div>
+                <span style="background: var(--primary); color: white; padding: 5px 12px; border-radius: 50px; font-size: 0.7rem; font-weight: 800; letter-spacing: 1px;">STUDIO MODE ACTIVE</span>
+                <h1 style="font-size: 3.5rem; font-weight: 800; margin-top: 10px;">Global Streaming</h1>
+                <p style="color: var(--text-low); max-width: 500px;">Stream from YouTube, SoundCloud, or your own cloud links with professional-grade audio processing.</p>
+            </div>
+        </div>
+
+        <div class="content-wrap">
+            <div id="view-explore">
+                <h2 class="section-title"><i class="fa-solid fa-bolt" style="color: var(--primary);"></i> Trending Now</h2>
+                <div class="song-grid" id="mainGrid">
+                    </div>
+            </div>
+
+            <div id="view-library" class="hidden">
+                <h2 class="section-title">Your Collection</h2>
+                <div class="song-grid" id="libraryGrid"></div>
+            </div>
+        </div>
+    </main>
+
+    <div class="master-player">
+        <div class="track-meta">
+            <div class="meta-thumb" id="pThumb">
+                <img src="" id="pImg" class="hidden">
+                <div id="pIcon" style="display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-low);"><i class="fa-solid fa-music"></i></div>
+            </div>
+            <div style="overflow: hidden;">
+                <div id="pTitle" style="font-weight: 800; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">No track loaded</div>
+                <div id="pArtist" style="font-size: 0.75rem; color: var(--text-low);">Select a song to begin</div>
+            </div>
+        </div>
+
+        <div class="player-center">
+            <div class="playback-ctrl">
+                <i class="fa-solid fa-shuffle" style="color: var(--text-low); cursor: pointer;"></i>
+                <i class="fa-solid fa-backward-step" style="cursor: pointer;"></i>
+                <div class="main-toggle" onclick="app.togglePlay()">
+                    <i class="fa-solid fa-play" id="playBtnIcon"></i>
+                </div>
+                <i class="fa-solid fa-forward-step" style="cursor: pointer;"></i>
+                <i class="fa-solid fa-repeat" style="color: var(--text-low); cursor: pointer;"></i>
+            </div>
+            <div class="timeline-box">
+                <span id="currentTime">0:00</span>
+                <div class="progress-track" id="progTrack" onclick="app.seek(event)">
+                    <div class="progress-fill" id="progFill"></div>
+                </div>
+                <span id="durationTime">0:00</span>
+            </div>
+        </div>
+
+        <div class="player-actions">
+            <i class="fa-solid fa-list-ul" style="cursor: pointer;"></i>
+            <i class="fa-solid fa-volume-high"></i>
+            <input type="range" class="vol-slider" min="0" max="1" step="0.01" value="0.8" oninput="app.setVolume(this.value)">
+        </div>
+    </div>
+
+    <audio id="audioCore" crossorigin="anonymous"></audio>
+
+    <script>
+        /**
+         * TAKMUSIC PRO AUDIO CORE v5.0
+         * Handles Web Audio API, Canvas Visualization, and Multi-Source API
+         */
+
+        const SAMPLE_DB = [
+            { id: '1', title: "Save Your Tears", artist: "The Weeknd", thumb: "https://i.ytimg.com/vi/XXYlFuWEuKI/hqdefault.jpg", vId: "XXYlFuWEuKI" },
+            { id: '2', title: "Peaches", artist: "Justin Bieber", thumb: "https://i.ytimg.com/vi/tQ0yjYUFKAE/hqdefault.jpg", vId: "tQ0yjYUFKAE" },
+            { id: '3', title: "Levitating", artist: "Dua Lipa", thumb: "https://i.ytimg.com/vi/TUVcZfQe-Kw/hqdefault.jpg", vId: "TUVcZfQe-Kw" },
+            { id: '4', title: "Montero", artist: "Lil Nas X", thumb: "https://i.ytimg.com/vi/6swmTBVI83k/hqdefault.jpg", vId: "6swmTBVI83k" },
+            { id: '5', title: "Heat Waves", artist: "Glass Animals", thumb: "https://i.ytimg.com/vi/mRD0-GxqHVo/hqdefault.jpg", vId: "mRD0-GxqHVo" },
+            { id: '6', title: "Bad Habits", artist: "Ed Sheeran", thumb: "https://i.ytimg.com/vi/orJSJGHjBLI/hqdefault.jpg", vId: "orJSJGHjBLI" }
+        ];
+
+        const app = {
+            audioCtx: null,
+            analyser: null,
+            eqFilters: {},
+            isPlaying: false,
+            currentSource: 'youtube',
+            theme: 'dark',
+
+            // Initialize App
+            init() {
+                this.renderGrid(SAMPLE_DB, 'mainGrid');
+                this.setupAudioEngine();
+                this.startVisualizer();
+                
+                // Hide loader after simulation
+                setTimeout(() => {
+                    document.getElementById('loading-screen').classList.add('animate__animated', 'animate__fadeOut');
+                    setTimeout(() => document.getElementById('loading-screen').style.display = 'none', 1000);
+                }, 2000);
+            },
+
+            // Setup Web Audio API & EQ
+            setupAudioEngine() {
+                const audio = document.getElementById('audioCore');
+                this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Create nodes
+                const sourceNode = this.audioCtx.createMediaElementSource(audio);
+                this.analyser = this.audioCtx.createAnalyser();
+                this.analyser.fftSize = 256;
+
+                // Build 5-Band EQ
+                const frequencies = [60, 250, 1000, 4000, 16000];
+                let prevNode = sourceNode;
+
+                frequencies.forEach(f => {
+                    const filter = this.audioCtx.createBiquadFilter();
+                    filter.type = 'peaking';
+                    filter.frequency.value = f;
+                    filter.gain.value = 0;
+                    filter.Q.value = 1;
+                    
+                    prevNode.connect(filter);
+                    prevNode = filter;
+                    this.eqFilters[f] = filter;
+                });
+
+                prevNode.connect(this.analyser);
+                this.analyser.connect(this.audioCtx.destination);
+
+                // Attach EQ Sliders
+                document.querySelectorAll('.eq-slider').forEach(s => {
+                    s.oninput = (e) => {
+                        const freq = e.target.dataset.freq;
+                        this.eqFilters[freq].gain.value = e.target.value;
+                    };
+                });
+
+                // Audio Event Handlers
+                audio.ontimeupdate = () => this.updateUI();
+                audio.onended = () => { this.isPlaying = false; document.getElementById('playBtnIcon').className = 'fa-solid fa-play'; };
+            },
+
+            // Navigation
+            nav(view) {
+                document.getElementById('view-explore').classList.add('hidden');
+                document.getElementById('view-library').classList.add('hidden');
+                document.getElementById(`view-${view}`).classList.remove('hidden');
+                
+                document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+                event.currentTarget.classList.add('active');
+            },
+
+            // Theme Toggle
+            toggleTheme() {
+                this.theme = this.theme === 'dark' ? 'light' : 'dark';
+                document.body.className = this.theme === 'light' ? 'light-theme' : 'dark-theme';
+            },
+
+            // UI Rendering
+            renderGrid(data, containerId) {
+                const container = document.getElementById(containerId);
+                container.innerHTML = "";
+                data.forEach(item => {
+                    container.innerHTML += `
+                        <div class="music-card animate__animated animate__fadeInUp" onclick="app.playTrack('${item.vId}', '${item.title}', '${item.artist}', '${item.thumb}')">
+                            <div class="card-img">
+                                <img src="${item.thumb}">
+                            </div>
+                            <div class="play-float"><i class="fa-solid fa-play"></i></div>
+                            <div style="font-weight: 800; font-size: 0.9rem; margin-bottom: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;">${item.title}</div>
+                            <div style="font-size: 0.7rem; color: var(--text-low);">${item.artist}</div>
+                        </div>
+                    `;
+                });
+            },
+
+            // Audio Controls
+            async playTrack(id, title, artist, thumb) {
+                if(this.audioCtx.state === 'suspended') this.audioCtx.resume();
+                
+                const audio = document.getElementById('audioCore');
+                
+                // Logic: If the search is a direct URL, play directly. Else, play via proxy.
+                if(id.startsWith('http')) {
+                    audio.src = id;
+                } else {
+                    // This is a placeholder for your MP3 stream source. 
+                    // In a production app, you would bridge to your backend MP3 streamer.
+                    audio.src = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"; 
+                }
+
+                // Update Player UI
+                document.getElementById('pTitle').innerText = title;
+                document.getElementById('pArtist').innerText = artist;
+                document.getElementById('pImg').src = thumb;
+                document.getElementById('pImg').classList.remove('hidden');
+                document.getElementById('pIcon').classList.add('hidden');
+
+                audio.play();
+                this.isPlaying = true;
+                document.getElementById('playBtnIcon').className = 'fa-solid fa-pause';
+            },
+
+            togglePlay() {
+                const audio = document.getElementById('audioCore');
+                if(!audio.src) return;
+
+                if(this.isPlaying) {
+                    audio.pause();
+                    document.getElementById('playBtnIcon').className = 'fa-solid fa-play';
+                } else {
+                    audio.play();
+                    document.getElementById('playBtnIcon').className = 'fa-solid fa-pause';
+                }
+                this.isPlaying = !this.isPlaying;
+            },
+
+            updateUI() {
+                const audio = document.getElementById('audioCore');
+                const fill = document.getElementById('progFill');
+                const currentTxt = document.getElementById('currentTime');
+                const durationTxt = document.getElementById('durationTime');
+
+                if(audio.duration) {
+                    const pct = (audio.currentTime / audio.duration) * 100;
+                    fill.style.width = pct + "%";
+                    durationTxt.innerText = this.formatTime(audio.duration);
+                }
+                currentTxt.innerText = this.formatTime(audio.currentTime);
+            },
+
+            seek(e) {
+                const audio = document.getElementById('audioCore');
+                const track = document.getElementById('progTrack');
+                const rect = track.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const pct = x / rect.width;
+                audio.currentTime = pct * audio.duration;
+            },
+
+            setVolume(val) {
+                document.getElementById('audioCore').volume = val;
+            },
+
+            formatTime(s) {
+                const min = Math.floor(s / 60);
+                const sec = Math.floor(s % 60);
+                return `${min}:${sec < 10 ? '0' : ''}${sec}`;
+            },
+
+            // Search Logic (Global)
+            async handleSearch(e) {
+                if(e.key === 'Enter') {
+                    const val = e.target.value;
+                    
+                    // IF DIRECT LINK
+                    if(val.startsWith('http')) {
+                        app.playTrack(val, "Direct Cloud Track", "External Source", "");
+                        return;
+                    }
+
+                    // ELSE API SEARCH
+                    document.getElementById('mainGrid').innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 100px; color: var(--text-low);">Searching global satellites...</div>`;
+                    try {
+                        const res = await fetch(`https://ytsearch-api.vercel.app/api?q=${encodeURIComponent(val)}`);
+                        const data = await res.json();
+                        this.renderGrid(data.videos.slice(0, 12).map(v => ({
+                            vId: v.videoId,
+                            title: v.title,
+                            artist: v.author.name,
+                            thumb: `https://img.youtube.com/vi/${v.videoId}/hqdefault.jpg`
+                        })), 'mainGrid');
+                    } catch(err) {
+                        alert("Search offline.");
+                    }
+                }
+            },
+
+            // Visualizer Logic
+            startVisualizer() {
+                const canvas = document.getElementById('visualizer-canvas');
+                const ctx = canvas.getContext('2d');
+                
+                const renderFrame = () => {
+                    requestAnimationFrame(renderFrame);
+                    if(!this.analyser) return;
+
+                    const bufferLength = this.analyser.frequencyBinCount;
+                    const dataArray = new Uint8Array(bufferLength);
+                    this.analyser.getByteFrequencyData(dataArray);
+
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    const barWidth = (canvas.width / bufferLength) * 2.5;
+                    let barHeight;
+                    let x = 0;
+
+                    for(let i = 0; i < bufferLength; i++) {
+                        barHeight = dataArray[i] / 2;
+                        ctx.fillStyle = this.theme === 'dark' ? `rgba(29, 185, 84, ${barHeight/100})` : `rgba(29, 185, 84, 0.5)`;
+                        ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                        x += barWidth + 1;
+                    }
+                }
+                renderFrame();
+            },
+
+            listen() {
+                const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+                recognition.onresult = (e) => {
+                    const t = e.results[0][0].transcript;
+                    document.getElementById('searchInput').value = t;
+                    this.handleSearch({key: 'Enter', target: {value: t}});
+                };
+                recognition.start();
+            }
+        };
+
+        // Boot
+        window.onload = () => app.init();
+
+    </script>
+</body>
+</html>
